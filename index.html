@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Питер, привет — карта медалей (живая карта)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--bg:#F3F4F2;--ink:#1D2A33;--muted:#5E6B73;--card:#fff;--bd:#C9D1D4;--walk:#1F7A68;--gold:#B7791F;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121A1F;--ink:#E6ECEE;--muted:#93A2AA;--card:#1B262C;--bd:#35444C;--walk:#4FC3A8;--gold:#E3B04B}}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+header{padding:12px 16px 0}h1{margin:0;font-size:22px}.sub{color:var(--muted);font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 8px}
+.chip{border:1px solid var(--bd);background:transparent;color:var(--ink);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
+.btn{border:1px solid var(--bd);background:var(--card);color:var(--ink);font:inherit;border-radius:10px;padding:9px 14px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--walk);color:var(--card);border-color:var(--walk)}
+.loc{position:absolute;right:10px;top:88px;z-index:500;width:34px;height:34px;padding:0;font-size:18px;border-radius:4px}
+.list{position:absolute;z-index:500;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:10px 14px;text-align:left;font:inherit;cursor:pointer}
+.list>span{flex:1}.list small{opacity:.75}
+.bar{height:6px;border-radius:3px;background:rgba(128,128,128,.35);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--gold)}
+.sheet{position:absolute;z-index:600;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:16px;transform:translateY(105%);transition:transform .25s;max-height:78%;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.sheet.open{transform:none}
+@media (min-width:720px){.sheet{left:16px;right:auto;width:400px;bottom:16px;border-radius:16px}}
+.sheet h2{margin:6px 0 10px;font-size:19px}.kind,.meta{color:var(--muted);font-size:13px}
+.ph{height:130px;border-radius:10px;margin:0 0 10px;display:flex;align-items:flex-end;padding:8px 10px;font-size:12px;background:linear-gradient(135deg,rgba(183,121,31,.35),rgba(203,211,230,.6))}
+img.ph{width:100%;object-fit:cover;padding:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.chk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--gold);background:none;color:transparent;font-size:16px;cursor:pointer;padding:0}
+.li.on .chk{background:var(--gold);color:var(--card)}
+.li .nm{flex:1;cursor:pointer}.li .nm small{display:block;color:var(--muted);font-size:13px}.th{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.adc{border:1px dashed var(--bd);border-radius:12px;overflow:hidden;margin:14px 0}
+.adc .art{height:92px;display:flex;align-items:center;justify-content:center;font-size:42px;background:linear-gradient(135deg,#CBD3E6,#F2D9A0);position:relative}
+.adc .tag{position:absolute;left:8px;top:8px;font-size:11px;background:var(--card);color:var(--muted);padding:2px 8px;border-radius:999px}
+.adc .bd{padding:10px 12px}.adc b{display:block;font-size:16px}.adc p{margin:4px 0 8px;color:var(--muted);font-size:14px}.adc small{display:block;margin-top:8px;color:var(--muted);font-size:11px}
+.near{margin:10px 0;font-size:13px;color:var(--muted)}.near a{color:var(--walk);cursor:pointer;text-decoration:underline}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:12px;color:var(--muted);margin:10px 0}.shelf svg{width:100%;max-width:60px;height:auto}
+.pn{position:relative;box-sizing:border-box;flex:none;width:38px;height:38px;border-radius:50%;background:var(--card);border:4px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pn.on{background:var(--c)}
+.pn.on::after{content:"✓";position:absolute;right:-6px;bottom:-6px;width:18px;height:18px;border-radius:50%;background:#fff;color:var(--c);font:700 12px/18px system-ui;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pn.sel{transform:scale(1.2);box-shadow:0 0 0 4px var(--ink),0 2px 6px rgba(0,0,0,.3)}
+.gf{position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:#fff;font-size:12px;line-height:20px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pdm{box-sizing:border-box;width:34px;height:34px;border-radius:10px;background:var(--card);border:2.5px dashed var(--walk);display:flex;align-items:center;justify-content:center;font-size:17px}
+.nrh{margin:14px 0 4px;color:var(--muted);font-size:13px}
+.nr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.nr .ne{font-size:24px}.nr div{flex:1;min-width:0}.nr small{display:block;color:var(--muted);font-size:13px}.nd{color:var(--muted);font-size:12px;white-space:nowrap}
+.btn.sm{padding:6px 10px;font-size:13px}
+.fine{color:var(--muted);font-size:11px;margin-top:6px}
+.lock{border:1px dashed var(--bd);border-radius:12px;padding:12px;color:var(--muted);font-size:14px}
+.mw{width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer}.mlb{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:600;font-size:13px;color:#1D2A33;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}.mlb.t{bottom:48px}
+.toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:2000}.toast.show{opacity:1}
+.chips.g .chip{font-weight:600}.chips.s{padding:0 16px 8px}.chips.s .chip{font-size:13px;padding:5px 10px}
+.flt{position:absolute;z-index:500;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 60px)}
+.flt .chip{background:var(--card);font-size:13px;padding:5px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.srch{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
+.shelf svg{max-width:46px}
+:focus-visible{outline:2px solid var(--walk);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>Питер, привет</h1><div class="sub">Карта медалей на живой карте (OpenStreetMap). Демо.</div></header>
+<div class="chips g" id="grps" role="group" aria-label="Темы"></div>
+<div class="chips s" id="chips" role="group" aria-label="Цели"></div>
+<main>
+<div id="map"></div>
+<div class="flt" id="flt"></div>
+<button class="btn loc" id="loc" aria-label="Где я">⌖</button>
+<button class="list" id="lb"></button>
+<div class="sheet" id="sheet" aria-live="polite"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+/* Координаты ориентировочные (широта, долгота), названия и «бесплатно» — для демо; перед запуском проверить. Место: [id, название, [lat,lon], заметка, бесплатно(1/0)] */
+const G=[{id:"out",e:"🌿",t:"На воздухе",g:["parks","bridges","lookouts"]},{id:"cul",e:"🎭",t:"Культура",g:["museums","arch","theatres","metro"]},{id:"his",e:"📜",t:"История",g:["temples","history"]},{id:"out2",e:"🏰",t:"Загород",g:["palaces","ski"]},{id:"fun",e:"🍽",t:"Еда и семья",g:["food","kids"]}];
+const C=[
+{id:"parks",c:"#2E9E5B",e:"🌳",t:"10 парков за лето",m:"Парковый странник",need:10,p:[["p1","Летний сад",[59.9446,30.3361],"Старейший сад города",1],["p2","Михайловский сад",[59.9396,30.3322],"За Русским музеем",1],["p3","Таврический сад",[59.9437,30.3731],"Большой пруд и острова",1],["p4","Александровский парк",[59.9566,30.3159],"У Петропавловской крепости",1],["p5","Елагин остров",[59.9795,30.2640],"Дворец и лодочная станция",1],["p6","Парк 300-летия",[59.9900,30.2030],"Закат над заливом",1],["p7","Сосновка",[60.0450,30.3420],"Сосны и лыжные трассы",1],["p8","Московский парк Победы",[59.8660,30.3240],"Пруды и аллеи",1],["p9","Павловский парк",[59.6840,30.4500],"Пейзажный парк, Павловск",0],["p10","Екатерининский парк",[59.7160,30.3930],"Царское Село",0]]},
+{id:"bridges",c:"#2F8FB0",e:"🌉",t:"Мосты и набережные",m:"Хранитель мостов",p:[["br1","Дворцовый мост",[59.9413,30.3059],"Разводится ночью, вид на Стрелку",1],["br2","Троицкий мост",[59.9486,30.3228],"Один из самых красивых видов на Неву",1],["br3","Благовещенский мост",[59.9338,30.2884],"Первый постоянный мост через Неву",1],["br4","Аничков мост",[59.9335,30.3452],"Клодтовские кони",1],["br5","Банковский мостик",[59.9355,30.3237],"Золотые крылья грифонов",1],["br6","Львиный мостик",[59.9272,30.2998],"Чугунные львы над каналом",1]]},
+{id:"lookouts",c:"#D9822B",e:"🔭",t:"Смотровые площадки",m:"Покоритель высот",p:[["lk1","Колоннада Исаакиевского собора",[59.9341,30.3061],"Панорама центра, вход платный",0],["lk2","Стрелка Васильевского острова",[59.9446,30.3066],"Закат над Невой",1],["lk3","Лахта Центр, смотровая",[59.9873,30.1779],"Панорама на залив",0],["lk4","Дворцовая площадь",[59.9390,30.3158],"Александровская колонна",1]]},
+{id:"museums",c:"#8E5CC9",e:"🖼",t:"Музеи города",m:"Хранитель культуры",p:[["m1","Эрмитаж",[59.9398,30.3146],"Главный музей",0],["m2","Русский музей",[59.9387,30.3323],"Михайловский дворец",0],["m3","Кунсткамера",[59.9415,30.3045],"Первый музей России",0],["m4","Музей Фаберже",[59.9355,30.3396],"Шуваловский дворец",0],["m5","Музей Арктики и Антарктики",[59.9265,30.3464],"Бывшая церковь",0],["m6","Крейсер «Аврора»",[59.9556,30.3363],"Музей на воде",1]]},
+{id:"arch",c:"#2F6FD6",e:"🏛",t:"Архитектурные доминанты",m:"Знаток фасадов",p:[["a1","Исаакиевский собор",[59.9341,30.3061],"Колоннада с видом на город",1],["a2","Спас на Крови",[59.9401,30.3286],"Мозаики снаружи и внутри",1],["a3","Казанский собор",[59.9343,30.3248],"Колоннада на Невском",1],["a4","Смольный собор",[59.9482,30.3963],"Работа Растрелли",1],["a5","Адмиралтейство",[59.9375,30.3086],"Шпиль-ориентир",1],["a6","Мариинский театр",[59.9259,30.2957],"Театральная площадь",1]]},
+{id:"theatres",c:"#C2417F",e:"🎭",t:"Театры и залы",m:"Театрал",p:[["th1","Мариинский театр",[59.9259,30.2957],"Опера и балет",0],["th2","Александринский театр",[59.9333,30.3358],"Квадрига на фасаде",0],["th3","Михайловский театр",[59.9390,30.3313],"Площадь Искусств",0],["th4","БДТ имени Товстоногова",[59.9265,30.3400],"На набережной Фонтанки",0],["th5","Большой зал филармонии",[59.9345,30.3328],"Площадь Искусств",0]]},
+{id:"metro",c:"#D14B3F",e:"🚇",t:"Красивые станции метро",m:"Подземный эстет",p:[["mt1","Автово",[59.8673,30.2616],"Колонны из стеклянных блоков",0],["mt2","Нарвская",[59.8993,30.2682],"Станция с интересным оформлением",0],["mt3","Кировский завод",[59.8795,30.2618],"Станция с интересным оформлением",0],["mt4","Площадь Восстания",[59.9309,30.3609],"Рядом Московский вокзал",0],["mt5","Адмиралтейская",[59.9360,30.3150],"Одна из самых глубоких станций",0],["mt6","Балтийская",[59.9072,30.2994],"Станция с интересным оформлением",0]]},
+{id:"temples",c:"#A67C2D",e:"⛪",t:"Храмы и лавры",m:"Паломник",p:[["tp1","Никольский Морской собор",[59.9262,30.2886],"Голубой собор у канала",1],["tp2","Александро-Невская лавра",[59.9205,30.3855],"Старейший монастырь города",1],["tp3","Владимирский собор",[59.9276,30.3466],"Рядом Кузнечный рынок",1],["tp4","Измайловский собор",[59.9144,30.2985],"Синие купола со звёздами",1],["tp5","Князь-Владимирский собор",[59.9586,30.3028],"На Петроградской стороне",1]]},
+{id:"history",c:"#7A6A58",e:"📜",t:"Исторический Питер",m:"Хранитель памяти",p:[["hs1","Медный всадник",[59.9364,30.3022],"Памятник Петру I",1],["hs2","Петропавловская крепость",[59.9500,30.3167],"С неё начинался город",1],["hs3","Музей-квартира Пушкина на Мойке",[59.9400,30.3190],"Последний дом поэта",0],["hs4","Музей Достоевского",[59.9277,30.3468],"Кузнечный переулок",0],["hs5","Пискарёвский мемориал",[60.0013,30.3992],"Память жертв блокады",1]]},
+{id:"palaces",c:"#D4A017",e:"🏰",t:"Дворцы и пригороды",m:"Дворцовый гость",p:[["pl1","Петергоф",[59.8830,29.9080],"Фонтаны Нижнего парка",0],["pl2","Царское Село",[59.7160,30.3940],"Екатерининский дворец",0],["pl3","Павловский дворец",[59.6812,30.4439],"Павловск",0],["pl4","Гатчинский дворец",[59.5640,30.1070],"Дворец Павла I",0],["pl5","Кронштадт",[59.9890,29.7710],"Морской собор и форты",1],["pl6","Ораниенбаум",[59.9100,29.7700],"Дворец Меншикова",0]]},
+{id:"ski",c:"#2BA3C9",e:"⛷",t:"3 курорта за зиму",m:"Покоритель склонов",need:3,p:[["s1","Игора",[60.4170,29.6300],"Ленинградская область (координаты примерные)",0],["s2","Золотая долина",[60.1000,30.5200],"Ленинградская область (координаты примерные)",0],["s3","Красное Озеро",[60.3600,29.8700],"Ленинградская область (координаты примерные)",0],["s4","Волен",[60.5000,29.9500],"Ленинградская область (координаты примерные)",0]]},
+{id:"food",c:"#E0603A",e:"🍽",t:"Вкус Петербурга",m:"Гурман Питера",p:[["fd1","Елисеевский магазин",[59.9355,30.3338],"Невский проспект",1],["fd2","Литературное кафе",[59.9349,30.3227],"Историческое кафе на Невском",0],["fd3","Пышечная на Большой Конюшенной",[59.9346,30.3268],"Классика с пудрой",0],["fd4","Сытный рынок",[59.9626,30.3057],"Петроградская сторона",1],["fd5","Кузнечный рынок",[59.9279,30.3478],"Рядом Владимирский собор",1]]},
+{id:"kids",c:"#3FA796",e:"🦒",t:"С детьми",m:"Семейный исследователь",p:[["kd1","Ленинградский зоопарк",[59.9535,30.3084],"Рядом Александровский парк",0],["kd2","Ботанический сад БИН",[59.9712,30.3236],"Оранжереи и пруды",0],["kd3","Планетарий №1",[59.9558,30.3150],"В Александровском парке",0]]}];
+/* Партнёры (вымышленные). Координаты ориентировочные. */
+const PT=[
+{id:"k1",e:"☕",n:"Кофейня «Белая ночь»",ll:[59.9419,30.3418],line:"Имбирный чай в подарок к десерту",code:"BELAYA",g:["parks","bridges","lookouts"]},
+{id:"k2",e:"🥐",n:"Пекарня «Липа»",ll:[59.9452,30.3750],line:"Круассан в подарок к кофе",code:"LIPA1",g:["parks"]},
+{id:"k3",e:"🍦",n:"Мороженое «Остров»",ll:[59.9782,30.2672],line:"Второй шарик в подарок",code:"OSTROV2",g:["parks"]},
+{id:"b1",e:"📚",n:"Книжная лавка «Невский, 20»",ll:[59.9370,30.3335],line:"Скидка 10% на открытки и каталоги",code:"MUSEUM10",g:["museums","history"]},
+{id:"b2",e:"🍵",n:"Чайная «Фонтанка»",ll:[59.9350,30.3380],line:"Второй чай в подарок",code:"FONTANKA2",g:["museums","arch","theatres","temples"]},
+{id:"r1",e:"⛴",n:"Речные прогулки «Мосты»",ll:[59.9395,30.3190],line:"Билет со скидкой 15%",code:"MOSTY15",g:["arch","bridges"]},
+{id:"r2",e:"🥟",n:"Пельменная «Дворики»",ll:[59.9352,30.3105],line:"Компот в подарок к обеду",code:"DVORIKI",g:["arch","history","lookouts"]},
+{id:"s1",e:"🎿",n:"Прокат «Склон»",ll:[60.4150,29.6380],line:"Скидка 10% на комплект",code:"SKLON10",g:["ski"]},
+{id:"s2",e:"🍲",n:"Кафе «Горячая точка»",ll:[60.1010,30.5250],line:"Горячий чай в подарок после катания",code:"TEA0",g:["ski"]},
+{id:"z1",e:"🧭",n:"Гид «Загород»",ll:[59.8870,29.9040],line:"Скидка 10% на аудиогид",code:"ZAGOROD10",g:["palaces"]},
+{id:"z2",e:"🧃",n:"Кафе «Ёжик»",ll:[59.9545,30.3105],line:"Детский лимонад в подарок",code:"EZHIK",g:["kids"]},
+{id:"z3",e:"🍰",n:"Кондитерская «Соль»",ll:[59.9358,30.3250],line:"Кофе в подарок к десерту",code:"SOL1",g:["food"]}];
+let S={v:{},p:{},cur:"parks",sel:null,f:{un:0,fr:0,nr:0}};
+try{const r=localStorage.getItem("pt4");if(r){const o=JSON.parse(r);S=Object.assign(S,o);S.f=Object.assign({un:0,fr:0,nr:0},o.f||{});S.f.nr=0}}catch(e){}
+if(!C.some(c=>c.id===S.cur))S.cur="parks";S.sel=null;
+C.forEach(c=>{c.need=c.need||c.p.length});
+const save=()=>{try{localStorage.setItem("pt4",JSON.stringify(S))}catch(e){toast("Не хватило места для фото")}};
+const cur=()=>C.find(c=>c.id===S.cur),done=c=>c.p.filter(x=>S.v[x[0]]).length,grpOf=id=>G.find(g=>g.g.includes(id));
+let userLL=null,me=null;
+function vis(c){return c.p.filter(p=>(!S.f.un||!S.v[p[0]])&&(!S.f.fr||p[4])&&(!S.f.nr||(userLL&&dist(userLL,p[2])<=3000)))}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2600)}
+function ago(ts){const m=Math.round((Date.now()-ts)/60000);return m<2?"только что":m<60?m+" мин назад":m<1440?Math.round(m/60)+" ч назад":Math.round(m/1440)+" дн. назад"}
+function medal(on,e){return `<svg viewBox="0 0 56 68"><path d="M16 2h10l4 22H20z" fill="${on?"#8f6bd1":"#bbb"}"/><path d="M40 2H30l-4 22h10z" fill="${on?"#6d4cb0":"#ccc"}"/><circle cx="28" cy="43" r="21" fill="${on?"#B7791F":"#ccc"}"/><circle cx="28" cy="43" r="16" fill="${on?"#f0cf7a":"#eee"}" opacity=".9"/><text x="28" y="50" text-anchor="middle" font-size="20">${on?e:""}</text></svg>`}
+const LL=a=>[a[1],a[0]];
+function dist(a,b){const R=6371000,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const nearOf=p=>PT.map(x=>({x,d:dist(p[2],x.ll)})).filter(o=>o.d<=700).sort((a,b)=>a.d-b.d).slice(0,2);
+const fmt=d=>d<950?"≈ "+Math.max(50,Math.round(d/50)*50)+" м":"≈ "+(d/1000).toFixed(1)+" км";
+const map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[30.3141,59.9386],zoom:11,attributionControl:{compact:true}});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+let mk=[],tmp=null;
+function fit(){const c=cur(),vs=vis(c),b=new maplibregl.LngLatBounds();
+ if(!vs.length){if(S.f.nr&&userLL)map.flyTo({center:LL(userLL),zoom:14});return}
+ vs.forEach(p=>b.extend(LL(p[2])));if(S.f.nr&&userLL)b.extend(LL(userLL));
+ map.fitBounds(b,{padding:{top:70,left:50,right:50,bottom:140},maxZoom:15,duration:700})}
+function pin(p,c){const on=S.v[p[0]],sel=S.sel===p[0],d=document.createElement("div");d.className="mw";d.title=p[1];d.tabIndex=0;d.setAttribute("role","button");d.setAttribute("aria-label",p[1]+(on?", посещено":""));
+ const i=document.createElement("div");i.className="pn"+(on?" on":"")+(sel?" sel":"");i.style.setProperty("--c",c.c);i.textContent=c.e;d.appendChild(i);
+ if(sel){const s=document.createElement("span");s.className="mlb t";s.textContent=p[1];d.appendChild(s);if(nearOf(p).length){const g=document.createElement("span");g.className="gf";g.textContent="🎁";d.appendChild(g)}}
+ const go=()=>openPlace(p[0]);d.addEventListener("click",e=>{e.stopPropagation();go()});d.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
+ mk.push(new maplibregl.Marker({element:d}).setLngLat(LL(p[2])).addTo(map))}
+function showPartner(x){if(tmp)tmp.remove();const d=document.createElement("div");d.className="mw";const i=document.createElement("div");i.className="pdm";i.textContent=x.e;d.appendChild(i);const s=document.createElement("span");s.className="mlb t";s.textContent=x.n+" · реклама";d.appendChild(s);tmp=new maplibregl.Marker({element:d}).setLngLat(LL(x.ll)).addTo(map);map.flyTo({center:LL(x.ll),zoom:16})}
+function render(){if(tmp){tmp.remove();tmp=null}mk.forEach(m=>m.remove());mk=[];const c=cur(),g=grpOf(c.id),vs=vis(c);
+ vs.forEach(p=>pin(p,c));
+ if(S.sel){const q=c.p.find(x=>x[0]===S.sel);if(q&&!vs.includes(q))pin(q,c)}
+ $("grps").innerHTML=G.map(x=>`<button class="chip" data-g="${x.id}" aria-pressed="${x===g}">${x.e} ${x.t}</button>`).join("");
+ $("chips").innerHTML=g.g.map(id=>C.find(z=>z.id===id)).map(x=>`<button class="chip" data-c="${x.id}" aria-pressed="${x.id===S.cur}"${x.id===S.cur?` style="background:${x.c};border-color:${x.c};color:#fff"`:""}>${x.e} ${x.t}</button>`).join("");
+ $("flt").innerHTML=[["un","Не посещённые"],["fr","Бесплатно"],["nr","Рядом ≤ 3 км"]].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${!!S.f[k]}">${l}</button>`).join("");
+ const d=done(c),ok=d>=c.need;
+ $("lb").innerHTML=`<span><b>${c.e} ${c.t}</b><br><small>${ok?"Медаль «"+c.m+"» получена":d+" из "+c.need}${vs.length<c.p.length?" · показано "+vs.length:""}</small><div class="bar"><i style="width:${Math.min(100,d/c.need*100)}%;background:${c.c}"></i></div></span><small>Список ›</small>`}
+const showSheet=h=>{$("sheet").innerHTML=h;$("sheet").classList.add("open")};
+function closeSheet(){$("sheet").classList.remove("open");if(S.sel){S.sel=null;render()}}
+const FINE='<div class="fine">Демо-объявления, рекламодатели вымышленные. В рабочей версии здесь маркировка и данные рекламодателя.</div>';
+function nearBlock(p){const nr=nearOf(p);return nr.length?`<div class="nrh">Рядом · реклама</div>`+nr.map(o=>`<div class="nr"><span class="ne">${o.x.e}</span><div><b>${o.x.n}</b><small>${o.x.line}</small></div><span class="nd">${fmt(o.d)}</span><button class="btn sm" data-act="pgo" data-id="${o.x.id}">На карте</button></div>`).join("")+FINE:""}
+function giftBlock(c){const gs=PT.filter(x=>x.g.includes(c.id));if(!gs.length)return "";return `<h2>🎁 Подарки за медаль</h2>`+(done(c)>=c.need?gs.map(x=>`<div class="nr"><span class="ne">${x.e}</span><div><b>${x.n}</b><small>${x.line}</small></div><button class="btn sm" data-act="cp" data-id="${x.id}" title="Скопировать промокод">${x.code}</button></div>`).join("")+FINE:`<div class="lock">🔒 Откроются после медали «${c.m}». Подарков от заведений города: ${gs.length}. Реклама.</div>`)}
+function openPlace(id){const c=cur(),p=c.p.find(x=>x[0]===id);S.sel=id;render();map.easeTo({center:LL(p[2])});
+ showSheet(`<div class="kind">${c.e} ${c.t}${p[4]?" · бесплатно":""}</div><h2>${p[1]}</h2>${S.p[id]?`<img class="ph" alt="Ваше фото" src="${S.p[id]}">`:`<div class="ph">Здесь будет ваше фото</div>`}<div>${p[3]}</div>
+ ${S.v[id]?`<div class="meta">Отмечено: ${ago(S.v[id])}</div>`:""}
+ <div class="row" style="margin-top:12px"><button class="btn" data-act="tg" data-id="${id}" aria-pressed="${!!S.v[id]}">${S.v[id]?"Посещено ✓":"Отметить посещённым"}</button><label class="btn">Фото<input type="file" accept="image/*" hidden data-id="${id}"></label><button class="btn" data-act="close">Закрыть</button></div>${nearBlock(p)}`)}
+function listHTML(c){const vs=vis(c);return `<h2>${c.e} ${c.t}</h2>`+(vs.length?vs.map(p=>`<div class="li${S.v[p[0]]?" on":""}"><button class="chk" data-act="tg" data-id="${p[0]}" aria-label="Отметить: ${p[1]}">✓</button><div class="nm" data-act="pl" data-id="${p[0]}">${p[1]}<small>${S.v[p[0]]?"Отмечено "+ago(S.v[p[0]]):p[3]}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Под выбранные фильтры мест нет.</div>`)+giftBlock(c)+`<h2>Мои медали</h2><div class="shelf">${C.map(x=>`<div>${medal(done(x)>=x.need,x.e)}<div>${x.m}</div></div>`).join("")}</div><h2>Прогресс</h2><div class="row"><button class="btn" data-act="exp">Сохранить в файл</button><label class="btn">Загрузить<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="fine">Файл с прогрессом можно хранить в «Файлах» или в Telegram и загрузить на другом телефоне.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="share">Поделиться медалями</button><button class="btn" data-act="close">Закрыть</button></div>`}
+function openList(){const c=cur();S.sel=null;render();showSheet(`<input class="srch" id="q" placeholder="Найти место по названию" autocomplete="off"><div id="qr"></div><div id="lc">${listHTML(c)}</div>`)}
+function earned(c,b){if(!b&&done(c)>=c.need){toast("Медаль «"+c.m+"» получена!"+(PT.some(x=>x.g.includes(c.id))?" Подарки открыты":""));return true}return false}
+function toggle(id,fromList){const c=cur(),b=done(c)>=c.need;S.v[id]?delete S.v[id]:S.v[id]=Date.now();save();render();if(earned(c,b))openList();else fromList?openList():openPlace(id)}
+$("sheet").addEventListener("input",e=>{if(e.target.id!=="q")return;const q=e.target.value.trim().toLowerCase(),r=$("qr"),l=$("lc");
+ if(!q){r.innerHTML="";l.style.display="";return}l.style.display="none";
+ const m=[];C.forEach(c=>c.p.forEach(p=>{if(p[1].toLowerCase().includes(q))m.push([c,p])}));
+ r.innerHTML=m.length?m.slice(0,12).map(([c,p])=>`<div class="li"><span class="ne" style="font-size:22px">${c.e}</span><div class="nm" data-act="goto" data-id="${p[0]}" data-c="${c.id}">${p[1]}<small>${c.t}</small></div></div>`).join(""):`<div class="lock">Ничего не нашлось.</div>`});
+$("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==="close")closeSheet();else if(a==="tg")toggle(id,!!b.closest(".li"));else if(a==="pl")openPlace(id);
+ else if(a==="goto"){S.cur=b.dataset.c;S.f={un:0,fr:0,nr:0};save();openPlace(id)}
+ else if(a==="pgo"){const x=PT.find(q=>q.id===id);closeSheet();showPartner(x)}
+ else if(a==="cp"){const x=PT.find(q=>q.id===id);try{navigator.clipboard.writeText(x.code);toast("Промокод "+x.code+" скопирован")}catch(err){toast("Промокод: "+x.code)}}
+ else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер, привет";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
+$("sheet").addEventListener("change",e=>{const i=e.target;if(i.type!=="file"||!i.files[0])return;if(i.id==="imp"){importData(i.files[0]);return}const id=i.dataset.id,rd=new FileReader();
+ rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+  S.p[id]=cv.toDataURL("image/jpeg",.65);const c=cur(),b=done(c)>=c.need;if(!S.v[id])S.v[id]=Date.now();save();render();if(earned(c,b))openList();else openPlace(id)};im.src=rd.result};rd.readAsDataURL(i.files[0])});
+function setMe(ll){userLL=ll;if(me)me.remove();const d=document.createElement("div");d.style.cssText="width:16px;height:16px;border-radius:50%;background:#1F7A68;border:3px solid #fff;box-shadow:0 0 0 2px rgba(31,122,104,.4)";me=new maplibregl.Marker({element:d}).setLngLat(LL(ll)).addTo(map)}
+function locate(cb){if(!navigator.geolocation)return toast("Геопозиция недоступна");navigator.geolocation.getCurrentPosition(q=>{setMe([q.coords.latitude,q.coords.longitude]);cb()},()=>toast("Нет доступа к геопозиции"))}
+function setNear(on){if(!on){S.f.nr=0;render();fit();return}const go=()=>{S.f.nr=1;render();fit()};userLL?go():locate(go)}
+$("grps").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.cur=G.find(g=>g.id===b.dataset.g).g[0];S.sel=null;save();$("sheet").classList.remove("open");render();fit()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;S.cur=b.dataset.c;S.sel=null;save();$("sheet").classList.remove("open");render();fit()});
+$("flt").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.f;S.sel=null;$("sheet").classList.remove("open");if(k==="nr"){setNear(!S.f.nr);return}S.f[k]=S.f[k]?0:1;save();render();fit()});
+map.on("click",closeSheet);$("lb").onclick=openList;
+$("loc").onclick=()=>locate(()=>map.flyTo({center:LL(userLL),zoom:15}));
+function exportData(){const js=JSON.stringify({app:"piter-medali",v:1,t:Date.now(),d:{v:S.v,p:S.p,cur:S.cur}}),file=new File([js],"piter-progress.json",{type:"application/json"});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Прогресс Питер, привет"}).catch(()=>{});return}}catch(e){}
+ const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download="piter-progress.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Файл сохранён")}
+function importData(file){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=="piter-medali"||!o.d||typeof o.d.v!=="object")throw 0;S.v=o.d.v;S.p=o.d.p||{};if(C.some(c=>c.id===o.d.cur))S.cur=o.d.cur;S.sel=null;save();render();fit();openList();toast("Прогресс загружен")}catch(e){toast("Это не файл прогресса")}};r.readAsText(file)}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+render();fit();
+</script>
+</body>
+</html>
