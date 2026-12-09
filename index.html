@@ -18,7 +18,7 @@ main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--ink);font:inherit;border-radius:10px;padding:9px 14px;cursor:pointer}
 .btn[aria-pressed=true]{background:var(--walk);color:var(--card);border-color:var(--walk)}
 .loc{position:absolute;right:10px;top:88px;z-index:500;width:34px;height:34px;padding:0;font-size:18px;border-radius:4px}
-.list{position:absolute;z-index:500;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:10px 14px;text-align:left;font:inherit;cursor:pointer}
+.list{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:10px 14px;text-align:left;font:inherit;cursor:pointer}
 .list>span{flex:1}.list small{opacity:.75}
 .bar{height:6px;border-radius:3px;background:rgba(128,128,128,.35);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--gold)}
 .sheet{position:absolute;z-index:600;left:0;right:0;bottom:0;background:var(--card);border-radius:16px 16px 0 0;padding:16px;transform:translateY(105%);transition:transform .25s;max-height:78%;overflow:auto;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
@@ -66,6 +66,10 @@ img.ph{width:100%;object-fit:cover;padding:0}
 #scan .sf{position:relative;width:240px;height:240px;border:3px solid #fff;border-radius:20px;box-shadow:0 0 0 2000px rgba(0,0,0,.5)}
 #scan .st{position:relative;color:#fff;font:15px system-ui,sans-serif;text-align:center;padding:0 20px}
 #scan .btn{position:relative}
+.bbar{position:absolute;z-index:500;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+.medb{flex:none;width:64px;border:0;border-radius:14px;background:var(--gold);color:#fff;font:600 20px system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.medb small{font-size:12px;font-weight:600}
+.maplibregl-ctrl-bottom-right{margin-bottom:76px}
+.mt{cursor:pointer}.mt small{display:block;color:var(--muted)}
 :focus-visible{outline:2px solid var(--walk);outline-offset:2px}
 </style>
 </head>
@@ -78,7 +82,7 @@ img.ph{width:100%;object-fit:cover;padding:0}
 <div id="map"></div>
 <div class="flt" id="flt"></div>
 <button class="btn loc" id="loc" aria-label="Где я">⌖</button>
-<button class="list" id="lb"></button>
+<div class="bbar"><button class="list" id="lb"></button><button class="medb" id="mb" aria-label="Мои медали"></button></div>
 <div class="sheet" id="sheet" aria-live="polite"></div>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -144,7 +148,7 @@ function pin(p,c){const on=S.v[p[0]],sel=S.sel===p[0],d=document.createElement("
  const go=()=>openPlace(p[0]);d.addEventListener("click",e=>{e.stopPropagation();go()});d.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});
  mk.push(new maplibregl.Marker({element:d}).setLngLat(LL(p[2])).addTo(map))}
 function showPartner(x){if(tmp)tmp.remove();const d=document.createElement("div");d.className="mw";const i=document.createElement("div");i.className="pdm";i.textContent=x.e;d.appendChild(i);const s=document.createElement("span");s.className="mlb t";s.textContent=x.n+" · реклама";d.appendChild(s);tmp=new maplibregl.Marker({element:d}).setLngLat(LL(x.ll)).addTo(map);map.flyTo({center:LL(x.ll),zoom:16})}
-function render(){if(tmp){tmp.remove();tmp=null}mk.forEach(m=>m.remove());mk=[];const c=cur(),g=grpOf(c.id),vs=vis(c);
+function render(){updMb();if(tmp){tmp.remove();tmp=null}mk.forEach(m=>m.remove());mk=[];const c=cur(),g=grpOf(c.id),vs=vis(c);
  vs.forEach(p=>pin(p,c));
  if(S.sel){const q=c.p.find(x=>x[0]===S.sel);if(q&&!vs.includes(q))pin(q,c)}
  $("grps").innerHTML=G.map(x=>`<button class="chip" data-g="${x.id}" aria-pressed="${x===g}">${x.e} ${x.t}</button>`).join("");
@@ -161,7 +165,7 @@ function openPlace(id){const c=cur(),p=c.p.find(x=>x[0]===id);S.sel=id;render();
  showSheet(`<div class="kind">${c.e} ${c.t}${p[4]?" · бесплатно":""}</div><h2>${p[1]}</h2>${S.p[id]?`<img class="ph" alt="Ваше фото" src="${S.p[id]}">`:`<div class="ph">Здесь будет ваше фото</div>`}<div>${p[3]}</div>
  ${S.v[id]?`<div class="meta">Отмечено: ${ago(S.v[id])}</div>`:""}
  <div class="row" style="margin-top:12px"><button class="btn" data-act="tg" data-id="${id}" aria-pressed="${!!S.v[id]}">${S.v[id]?"Посещено ✓":"Отметить посещённым"}</button><label class="btn">Фото<input type="file" accept="image/*" hidden data-id="${id}"></label><button class="btn" data-act="close">Закрыть</button></div>${nearBlock(p)}`)}
-function listHTML(c){const vs=vis(c);return `<h2>${c.e} ${c.t}</h2>`+(vs.length?vs.map(p=>`<div class="li${S.v[p[0]]?" on":""}"><button class="chk" data-act="tg" data-id="${p[0]}" aria-label="Отметить: ${p[1]}">✓</button><div class="nm" data-act="pl" data-id="${p[0]}">${p[1]}<small>${S.v[p[0]]?"Отмечено "+ago(S.v[p[0]]):p[3]}${FR&&FR.has(p[0])?" · у друга ✓":""}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Под выбранные фильтры мест нет.</div>`)+giftBlock(c)+`<div class="row" style="margin:14px 0 4px"><button class="btn" data-act="scan">📷 Сканировать QR партнёра</button></div><div class="fine">Подарок можно получить из списка выше или отсканировав QR у партнёра.</div><h2>Мои медали</h2><div class="shelf">${C.map(x=>`<div>${medal(done(x)>=x.need,x.e)}<div>${x.m}</div></div>`).join("")}</div><h2>Поделиться</h2><div class="row"><button class="btn" data-act="card">Карточка для сторис</button><button class="btn" data-act="chl">Бросить вызов другу</button></div><h2>Прогресс</h2><div class="row"><button class="btn" data-act="exp">Сохранить в файл</button><label class="btn">Загрузить<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="fine">Файл с прогрессом можно хранить в «Файлах» или в Telegram и загрузить на другом телефоне.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="share">Поделиться медалями</button><button class="btn" data-act="close">Закрыть</button></div>`}
+function listHTML(c){const vs=vis(c);return `<h2>${c.e} ${c.t}</h2>`+(vs.length?vs.map(p=>`<div class="li${S.v[p[0]]?" on":""}"><button class="chk" data-act="tg" data-id="${p[0]}" aria-label="Отметить: ${p[1]}">✓</button><div class="nm" data-act="pl" data-id="${p[0]}">${p[1]}<small>${S.v[p[0]]?"Отмечено "+ago(S.v[p[0]]):p[3]}${FR&&FR.has(p[0])?" · у друга ✓":""}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Под выбранные фильтры мест нет.</div>`)+giftBlock(c)+`<div class="row" style="margin:14px 0 4px"><button class="btn" data-act="scan">📷 Сканировать QR партнёра</button></div><div class="fine">Подарок можно получить из списка выше или отсканировав QR у партнёра.</div><h2>Мои медали</h2><div class="shelf">${C.map(x=>`<div class="mt" data-act="medal" data-id="${x.id}">${medal(done(x)>=x.need,x.e)}<div>${x.m}</div></div>`).join("")}</div><h2>Поделиться</h2><div class="row"><button class="btn" data-act="card">Карточка для сторис</button><button class="btn" data-act="chl">Бросить вызов другу</button></div><h2>Прогресс</h2><div class="row"><button class="btn" data-act="exp">Сохранить в файл</button><label class="btn">Загрузить<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="fine">Файл с прогрессом можно хранить в «Файлах» или в Telegram и загрузить на другом телефоне.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="share">Поделиться медалями</button><button class="btn" data-act="close">Закрыть</button></div>`}
 function openList(){const c=cur();S.sel=null;render();showSheet(`<input class="srch" id="q" placeholder="Найти место по названию" autocomplete="off"><div id="qr"></div><div id="lc">${listHTML(c)}</div>`)}
 function earned(c,b){if(!b&&done(c)>=c.need){toast("Медаль «"+c.m+"» получена!"+(PT.some(x=>x.g.includes(c.id))?" Подарки открыты":""));return true}return false}
 function toggle(id,fromList){const c=cur(),b=done(c)>=c.need;S.v[id]?delete S.v[id]:S.v[id]=Date.now();save();render();if(earned(c,b))openList();else fromList?openList():openPlace(id)}
@@ -174,7 +178,7 @@ $("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-act]");i
  else if(a==="goto"){S.cur=b.dataset.c;S.f={un:0,fr:0,nr:0};save();openPlace(id)}
  else if(a==="pgo"){const x=PT.find(q=>q.id===id);closeSheet();showPartner(x)}
  else if(a==="cp"){const x=PT.find(q=>q.id===id);try{navigator.clipboard.writeText(x.code);toast("Промокод "+x.code+" скопирован")}catch(err){toast("Промокод: "+x.code)}}
- else if(a==="gift")openQR(id);else if(a==="scan")startScan();else if(a==="dice")today();else if(a==="chl")challengeLink();else if(a==="card")shareCard();else if(a==="used")useGift(id);else if(a==="goal"){S.cur=id;S.f={un:0,fr:0,nr:0};S.sel=null;save();$("sheet").classList.remove("open");render();fit()}else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер: пройдено";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
+ else if(a==="medal")openMedal(id);else if(a==="gift")openQR(id);else if(a==="scan")startScan();else if(a==="dice")today();else if(a==="chl")challengeLink();else if(a==="card")shareCard();else if(a==="used")useGift(id);else if(a==="goal"){S.cur=id;S.f={un:0,fr:0,nr:0};S.sel=null;save();$("sheet").classList.remove("open");render();fit()}else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер: пройдено";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
 $("sheet").addEventListener("change",e=>{const i=e.target;if(i.type!=="file"||!i.files[0])return;if(i.id==="imp"){importData(i.files[0]);return}const id=i.dataset.id,rd=new FileReader();
  rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
   S.p[id]=cv.toDataURL("image/jpeg",.65);const c=cur(),b=done(c)>=c.need;if(!S.v[id])S.v[id]=Date.now();save();render();if(earned(c,b))openList();else openPlace(id)};im.src=rd.result};rd.readAsDataURL(i.files[0])});
@@ -249,6 +253,15 @@ async function startScan(){
     if(Date.now()-bad>2500){bad=Date.now();toast("Это не QR-код партнёра")}}}
   setTimeout(loop,200)};
  loop()}
+function updMb(){const n=C.filter(c=>done(c)>=c.need).length;$("mb").innerHTML="🏅<small>"+n+"/"+C.length+"</small>"}
+function openMedals(){S.sel=null;render();const n=C.filter(c=>done(c)>=c.need).length;
+ showSheet(`<h2>🏅 Мои медали: ${n} из ${C.length}</h2><div class="shelf">${C.map(x=>`<div class="mt" data-act="medal" data-id="${x.id}">${medal(done(x)>=x.need,x.e)}<div>${x.m}</div><small>${done(x)}/${x.need}</small></div>`).join("")}</div><div class="fine">Нажмите на медаль: увидите пройденные места и подарки.</div><div class="row" style="margin-top:12px"><button class="btn" data-act="scan">📷 Сканировать QR партнёра</button><button class="btn" data-act="close">Закрыть</button></div>`)}
+function openMedal(id){const c=C.find(z=>z.id===id),d=done(c),ok=d>=c.need,vs=c.p.filter(p=>S.v[p[0]]),gs=PT.filter(x=>x.g.includes(c.id)),g=grpOf(c.id);
+ showSheet(`<div class="kind">${g.e} ${g.t}</div><div class="row" style="gap:14px;margin:6px 0 10px"><div style="width:72px">${medal(ok,c.e)}</div><div><h2 style="margin:0">${c.m}</h2><div class="meta">${c.t}</div><div class="meta">${ok?"Медаль получена":d+" из "+c.need+" мест"}</div></div></div>`
+ +(gs.length?`<div class="nrh">🎁 Подарки · реклама</div>`+gs.map(x=>`<div class="nr"><span class="ne">${x.e}</span><div><b>${x.n}</b><small>${x.line}</small></div><button class="btn sm" data-act="gift" data-id="${x.id}">${ok?"Получить":"🔒"}</button></div>`).join("")+`<div class="row" style="margin:12px 0"><button class="btn" data-act="scan">📷 Сканировать QR партнёра</button></div>`:"")
+ +`<div class="nrh">Пройденные места</div>`+(vs.length?vs.map(p=>`<div class="li on"><span class="ne" style="color:var(--gold)">✓</span><div class="nm" data-act="goto" data-id="${p[0]}" data-c="${c.id}">${p[1]}<small>Отмечено ${ago(S.v[p[0]])}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Пока нет отмеченных мест.</div>`)
+ +`<div class="row" style="margin-top:12px"><button class="btn" data-act="goal" data-id="${c.id}">Показать на карте</button><button class="btn" data-act="close">Закрыть</button></div>`)}
+$("mb").onclick=openMedals;
 $("dice").onclick=today;
 render();fit();
 const hm=location.hash.match(/^#([vq])=([\w-]+)/);
