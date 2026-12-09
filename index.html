@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Питер, привет — карта медалей (живая карта)</title>
+<title>Питер: пройдено — карта медалей (живая карта)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
@@ -65,7 +65,7 @@ img.ph{width:100%;object-fit:cover;padding:0}
 </style>
 </head>
 <body>
-<header><h1>Питер, привет</h1><div class="sub">Карта медалей на живой карте (OpenStreetMap). Демо.</div></header>
+<header><h1>Питер: пройдено</h1><div class="sub">Карта медалей на живой карте (OpenStreetMap). Демо.</div></header>
 <div class="chips g" id="grps" role="group" aria-label="Темы"></div>
 <div class="chips s" id="chips" role="group" aria-label="Цели"></div>
 <div id="ch" class="chb" hidden></div>
@@ -169,7 +169,7 @@ $("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-act]");i
  else if(a==="goto"){S.cur=b.dataset.c;S.f={un:0,fr:0,nr:0};save();openPlace(id)}
  else if(a==="pgo"){const x=PT.find(q=>q.id===id);closeSheet();showPartner(x)}
  else if(a==="cp"){const x=PT.find(q=>q.id===id);try{navigator.clipboard.writeText(x.code);toast("Промокод "+x.code+" скопирован")}catch(err){toast("Промокод: "+x.code)}}
- else if(a==="dice")today();else if(a==="chl")challengeLink();else if(a==="card")shareCard();else if(a==="used")useGift(id);else if(a==="goal"){S.cur=id;S.f={un:0,fr:0,nr:0};S.sel=null;save();$("sheet").classList.remove("open");render();fit()}else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер, привет";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
+ else if(a==="dice")today();else if(a==="chl")challengeLink();else if(a==="card")shareCard();else if(a==="used")useGift(id);else if(a==="goal"){S.cur=id;S.f={un:0,fr:0,nr:0};S.sel=null;save();$("sheet").classList.remove("open");render();fit()}else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер: пройдено";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
 $("sheet").addEventListener("change",e=>{const i=e.target;if(i.type!=="file"||!i.files[0])return;if(i.id==="imp"){importData(i.files[0]);return}const id=i.dataset.id,rd=new FileReader();
  rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
   S.p[id]=cv.toDataURL("image/jpeg",.65);const c=cur(),b=done(c)>=c.need;if(!S.v[id])S.v[id]=Date.now();save();render();if(earned(c,b))openList();else openPlace(id)};im.src=rd.result};rd.readAsDataURL(i.files[0])});
@@ -182,7 +182,7 @@ $("flt").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)re
 map.on("click",closeSheet);$("lb").onclick=openList;
 $("loc").onclick=()=>locate(()=>map.flyTo({center:LL(userLL),zoom:15}));
 function exportData(){const js=JSON.stringify({app:"piter-medali",v:1,t:Date.now(),d:{v:S.v,p:S.p,cur:S.cur}}),file=new File([js],"piter-progress.json",{type:"application/json"});
- try{if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Прогресс Питер, привет"}).catch(()=>{});return}}catch(e){}
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:"Прогресс Питер: пройдено"}).catch(()=>{});return}}catch(e){}
  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download="piter-progress.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Файл сохранён")}
 function importData(file){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=="piter-medali"||!o.d||typeof o.d.v!=="object")throw 0;S.v=o.d.v;S.p=o.d.p||{};if(C.some(c=>c.id===o.d.cur))S.cur=o.d.cur;S.sel=null;save();render();fit();openList();toast("Прогресс загружен")}catch(e){toast("Это не файл прогресса")}};r.readAsText(file)}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -208,7 +208,7 @@ function shareCard(){const W=1080,H=1920,cv=document.createElement("canvas");cv.
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1D2A33");g.addColorStop(1,"#2F6FD6");x.fillStyle=g;x.fillRect(0,0,W,H);
  const n=Object.keys(S.v).length,ms=C.filter(c=>done(c)>=c.need).length,F="system-ui,'Segoe UI',Roboto,sans-serif",E="'Segoe UI Emoji','Apple Color Emoji',sans-serif";
  const w=n%10===1&&n%100!==11?"место":(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?"места":"мест";
- x.textAlign="center";x.fillStyle="#fff";x.font="700 64px "+F;x.fillText("Питер, привет",W/2,150);
+ x.textAlign="center";x.fillStyle="#fff";x.font="700 64px "+F;x.fillText("Питер: пройдено",W/2,150);
  x.font="400 36px "+F;x.fillStyle="rgba(255,255,255,.75)";x.fillText("Карта медалей Петербурга",W/2,205);
  x.fillStyle="#fff";x.font="700 260px "+F;x.fillText(String(n),W/2,520);
  x.font="500 52px "+F;x.fillText(w+" в коллекции",W/2,600);
