@@ -58,21 +58,20 @@ img.ph{width:100%;object-fit:cover;padding:0}
 .flt .chip[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:600}
 .srch{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
 .shelf svg{max-width:46px}
-.dice{position:absolute;z-index:500;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));border:0;border-radius:999px;background:var(--gold);color:#fff;font:600 15px system-ui,sans-serif;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.dice{flex:none;border:0;border-radius:999px;background:var(--gold);color:#fff;font:600 15px system-ui,sans-serif;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
 .chb{margin:0 16px 8px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-size:13px;display:flex;gap:8px;align-items:center}.chb[hidden]{display:none}.chb span{flex:1}.chb button{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
 .code{font:700 28px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:14px;border:2px dashed var(--gold);border-radius:12px;margin:12px 0}
 :focus-visible{outline:2px solid var(--walk);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><h1>Питер: пройдено</h1><div class="sub">Карта медалей на живой карте (OpenStreetMap). Демо.</div></header>
+<header><div class="hrow"><div><h1>Питер: пройдено</h1><div class="sub">Карта медалей Петербурга. Демо.</div></div><button class="dice" id="dice">🎲 Куда сегодня?</button></div></header>
 <div class="chips g" id="grps" role="group" aria-label="Темы"></div>
 <div class="chips s" id="chips" role="group" aria-label="Цели"></div>
 <div id="ch" class="chb" hidden></div>
 <main>
 <div id="map"></div>
 <div class="flt" id="flt"></div>
-<button class="dice" id="dice">🎲 Куда сегодня?</button>
 <button class="btn loc" id="loc" aria-label="Где я">⌖</button>
 <button class="list" id="lb"></button>
 <div class="sheet" id="sheet" aria-live="polite"></div>
@@ -126,7 +125,7 @@ const LL=a=>[a[1],a[0]];
 function dist(a,b){const R=6371000,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 const nearOf=p=>PT.map(x=>({x,d:dist(p[2],x.ll)})).filter(o=>o.d<=700).sort((a,b)=>a.d-b.d).slice(0,2);
 const fmt=d=>d<950?"≈ "+Math.max(50,Math.round(d/50)*50)+" м":"≈ "+(d/1000).toFixed(1)+" км";
-const map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[30.3141,59.9386],zoom:11,attributionControl:{compact:true}});
+const map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/bright",center:[30.3141,59.9386],zoom:11,attributionControl:{compact:true}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
 let mk=[],tmp=null;
 function fit(){const c=cur(),vs=vis(c),b=new maplibregl.LngLatBounds();
