@@ -58,6 +58,9 @@ img.ph{width:100%;object-fit:cover;padding:0}
 .flt .chip[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:600}
 .srch{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin-bottom:8px}
 .shelf svg{max-width:46px}
+.dice{position:absolute;z-index:500;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));border:0;border-radius:999px;background:var(--gold);color:#fff;font:600 15px system-ui,sans-serif;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+.chb{margin:0 16px 8px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-size:13px;display:flex;gap:8px;align-items:center}.chb[hidden]{display:none}.chb span{flex:1}.chb button{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
+.code{font:700 28px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:14px;border:2px dashed var(--gold);border-radius:12px;margin:12px 0}
 :focus-visible{outline:2px solid var(--walk);outline-offset:2px}
 </style>
 </head>
@@ -65,9 +68,11 @@ img.ph{width:100%;object-fit:cover;padding:0}
 <header><h1>Питер, привет</h1><div class="sub">Карта медалей на живой карте (OpenStreetMap). Демо.</div></header>
 <div class="chips g" id="grps" role="group" aria-label="Темы"></div>
 <div class="chips s" id="chips" role="group" aria-label="Цели"></div>
+<div id="ch" class="chb" hidden></div>
 <main>
 <div id="map"></div>
 <div class="flt" id="flt"></div>
+<button class="dice" id="dice">🎲 Куда сегодня?</button>
 <button class="btn loc" id="loc" aria-label="Где я">⌖</button>
 <button class="list" id="lb"></button>
 <div class="sheet" id="sheet" aria-live="polite"></div>
@@ -109,7 +114,7 @@ const PT=[
 let S={v:{},p:{},cur:"parks",sel:null,f:{un:0,fr:0,nr:0}};
 try{const r=localStorage.getItem("pt4");if(r){const o=JSON.parse(r);S=Object.assign(S,o);S.f=Object.assign({un:0,fr:0,nr:0},o.f||{});S.f.nr=0}}catch(e){}
 if(!C.some(c=>c.id===S.cur))S.cur="parks";S.sel=null;
-C.forEach(c=>{c.need=c.need||c.p.length});
+C.forEach(c=>{c.need=c.need||c.p.length});S.u=S.u||{};
 const save=()=>{try{localStorage.setItem("pt4",JSON.stringify(S))}catch(e){toast("Не хватило места для фото")}};
 const cur=()=>C.find(c=>c.id===S.cur),done=c=>c.p.filter(x=>S.v[x[0]]).length,grpOf=id=>G.find(g=>g.g.includes(id));
 let userLL=null,me=null;
@@ -141,7 +146,7 @@ function render(){if(tmp){tmp.remove();tmp=null}mk.forEach(m=>m.remove());mk=[];
  $("chips").innerHTML=g.g.map(id=>C.find(z=>z.id===id)).map(x=>`<button class="chip" data-c="${x.id}" aria-pressed="${x.id===S.cur}"${x.id===S.cur?` style="background:${x.c};border-color:${x.c};color:#fff"`:""}>${x.e} ${x.t}</button>`).join("");
  $("flt").innerHTML=[["un","Не посещённые"],["fr","Бесплатно"],["nr","Рядом ≤ 3 км"]].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${!!S.f[k]}">${l}</button>`).join("");
  const d=done(c),ok=d>=c.need;
- $("lb").innerHTML=`<span><b>${c.e} ${c.t}</b><br><small>${ok?"Медаль «"+c.m+"» получена":d+" из "+c.need}${vs.length<c.p.length?" · показано "+vs.length:""}</small><div class="bar"><i style="width:${Math.min(100,d/c.need*100)}%;background:${c.c}"></i></div></span><small>Список ›</small>`}
+ $("lb").innerHTML=`<span><b>${c.e} ${c.t}</b><br><small>${ok?"Медаль «"+c.m+"» получена":d+" из "+c.need}${vs.length<c.p.length?" · показано "+vs.length:""}</small><div class="bar"><i style="width:${Math.min(100,d/c.need*100)}%;background:${c.c}"></i></div></span><small>Список ›</small>`;if(FR&&!$("ch").hidden)showChallenge()}
 const showSheet=h=>{$("sheet").innerHTML=h;$("sheet").classList.add("open")};
 function closeSheet(){$("sheet").classList.remove("open");if(S.sel){S.sel=null;render()}}
 const FINE='<div class="fine">Демо-объявления, рекламодатели вымышленные. В рабочей версии здесь маркировка и данные рекламодателя.</div>';
@@ -151,7 +156,7 @@ function openPlace(id){const c=cur(),p=c.p.find(x=>x[0]===id);S.sel=id;render();
  showSheet(`<div class="kind">${c.e} ${c.t}${p[4]?" · бесплатно":""}</div><h2>${p[1]}</h2>${S.p[id]?`<img class="ph" alt="Ваше фото" src="${S.p[id]}">`:`<div class="ph">Здесь будет ваше фото</div>`}<div>${p[3]}</div>
  ${S.v[id]?`<div class="meta">Отмечено: ${ago(S.v[id])}</div>`:""}
  <div class="row" style="margin-top:12px"><button class="btn" data-act="tg" data-id="${id}" aria-pressed="${!!S.v[id]}">${S.v[id]?"Посещено ✓":"Отметить посещённым"}</button><label class="btn">Фото<input type="file" accept="image/*" hidden data-id="${id}"></label><button class="btn" data-act="close">Закрыть</button></div>${nearBlock(p)}`)}
-function listHTML(c){const vs=vis(c);return `<h2>${c.e} ${c.t}</h2>`+(vs.length?vs.map(p=>`<div class="li${S.v[p[0]]?" on":""}"><button class="chk" data-act="tg" data-id="${p[0]}" aria-label="Отметить: ${p[1]}">✓</button><div class="nm" data-act="pl" data-id="${p[0]}">${p[1]}<small>${S.v[p[0]]?"Отмечено "+ago(S.v[p[0]]):p[3]}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Под выбранные фильтры мест нет.</div>`)+giftBlock(c)+`<h2>Мои медали</h2><div class="shelf">${C.map(x=>`<div>${medal(done(x)>=x.need,x.e)}<div>${x.m}</div></div>`).join("")}</div><h2>Прогресс</h2><div class="row"><button class="btn" data-act="exp">Сохранить в файл</button><label class="btn">Загрузить<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="fine">Файл с прогрессом можно хранить в «Файлах» или в Telegram и загрузить на другом телефоне.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="share">Поделиться медалями</button><button class="btn" data-act="close">Закрыть</button></div>`}
+function listHTML(c){const vs=vis(c);return `<h2>${c.e} ${c.t}</h2>`+(vs.length?vs.map(p=>`<div class="li${S.v[p[0]]?" on":""}"><button class="chk" data-act="tg" data-id="${p[0]}" aria-label="Отметить: ${p[1]}">✓</button><div class="nm" data-act="pl" data-id="${p[0]}">${p[1]}<small>${S.v[p[0]]?"Отмечено "+ago(S.v[p[0]]):p[3]}${FR&&FR.has(p[0])?" · у друга ✓":""}</small></div>${S.p[p[0]]?`<img class="th" alt="" src="${S.p[p[0]]}">`:""}</div>`).join(""):`<div class="lock">Под выбранные фильтры мест нет.</div>`)+giftBlock(c)+`<h2>Мои медали</h2><div class="shelf">${C.map(x=>`<div>${medal(done(x)>=x.need,x.e)}<div>${x.m}</div></div>`).join("")}</div><h2>Поделиться</h2><div class="row"><button class="btn" data-act="card">Карточка для сторис</button><button class="btn" data-act="chl">Бросить вызов другу</button></div><h2>Прогресс</h2><div class="row"><button class="btn" data-act="exp">Сохранить в файл</button><label class="btn">Загрузить<input type="file" id="imp" accept=".json,application/json" hidden></label></div><div class="fine">Файл с прогрессом можно хранить в «Файлах» или в Telegram и загрузить на другом телефоне.</div><div class="row" style="margin-top:14px"><button class="btn" data-act="share">Поделиться медалями</button><button class="btn" data-act="close">Закрыть</button></div>`}
 function openList(){const c=cur();S.sel=null;render();showSheet(`<input class="srch" id="q" placeholder="Найти место по названию" autocomplete="off"><div id="qr"></div><div id="lc">${listHTML(c)}</div>`)}
 function earned(c,b){if(!b&&done(c)>=c.need){toast("Медаль «"+c.m+"» получена!"+(PT.some(x=>x.g.includes(c.id))?" Подарки открыты":""));return true}return false}
 function toggle(id,fromList){const c=cur(),b=done(c)>=c.need;S.v[id]?delete S.v[id]:S.v[id]=Date.now();save();render();if(earned(c,b))openList();else fromList?openList():openPlace(id)}
@@ -164,7 +169,7 @@ $("sheet").addEventListener("click",e=>{const b=e.target.closest("[data-act]");i
  else if(a==="goto"){S.cur=b.dataset.c;S.f={un:0,fr:0,nr:0};save();openPlace(id)}
  else if(a==="pgo"){const x=PT.find(q=>q.id===id);closeSheet();showPartner(x)}
  else if(a==="cp"){const x=PT.find(q=>q.id===id);try{navigator.clipboard.writeText(x.code);toast("Промокод "+x.code+" скопирован")}catch(err){toast("Промокод: "+x.code)}}
- else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер, привет";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
+ else if(a==="dice")today();else if(a==="chl")challengeLink();else if(a==="card")shareCard();else if(a==="used")useGift(id);else if(a==="goal"){S.cur=id;S.f={un:0,fr:0,nr:0};S.sel=null;save();$("sheet").classList.remove("open");render();fit()}else if(a==="exp")exportData();else if(a==="share"){const tx=C.map(c=>c.e+" "+c.t+": "+done(c)+"/"+c.need).join("\n")+"\nПитер, привет";try{if(navigator.share)navigator.share({text:tx});else{navigator.clipboard.writeText(tx);toast("Скопировано")}}catch(err){toast("Не удалось поделиться")}}});
 $("sheet").addEventListener("change",e=>{const i=e.target;if(i.type!=="file"||!i.files[0])return;if(i.id==="imp"){importData(i.files[0]);return}const id=i.dataset.id,rd=new FileReader();
  rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*k;cv.height=im.height*k;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
   S.p[id]=cv.toDataURL("image/jpeg",.65);const c=cur(),b=done(c)>=c.need;if(!S.v[id])S.v[id]=Date.now();save();render();if(earned(c,b))openList();else openPlace(id)};im.src=rd.result};rd.readAsDataURL(i.files[0])});
@@ -181,7 +186,46 @@ function exportData(){const js=JSON.stringify({app:"piter-medali",v:1,t:Date.now
  const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download="piter-progress.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Файл сохранён")}
 function importData(file){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=="piter-medali"||!o.d||typeof o.d.v!=="object")throw 0;S.v=o.d.v;S.p=o.d.p||{};if(C.some(c=>c.id===o.d.cur))S.cur=o.d.cur;S.sel=null;save();render();fit();openList();toast("Прогресс загружен")}catch(e){toast("Это не файл прогресса")}};r.readAsText(file)}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+let FR=null,askedLoc=false;
+const IDS=C.flatMap(c=>c.p.map(p=>p[0]));
+function enc(){let b="";IDS.forEach(i=>{b+=S.v[i]?"1":"0"});while(b.length%8)b+="0";let s="";for(let i=0;i<b.length;i+=8)s+=String.fromCharCode(parseInt(b.slice(i,i+8),2));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function dec(t){try{const s=atob(t.replace(/-/g,"+").replace(/_/g,"/")),set=new Set();let b="";for(let i=0;i<s.length;i++)b+=s.charCodeAt(i).toString(2).padStart(8,"0");IDS.forEach((id,i)=>{if(b[i]==="1")set.add(id)});return set}catch(e){return null}}
+function showChallenge(){const n=FR.size,m=C.filter(c=>c.p.filter(p=>FR.has(p[0])).length>=c.need).length,mine=Object.keys(S.v).length,b=$("ch");b.hidden=false;b.innerHTML=`<span>🏁 Вызов от друга: <b>${n}</b> мест, медалей <b>${m}</b>. У вас: <b>${mine}</b>. Догоните?</span><button aria-label="Закрыть">×</button>`;b.querySelector("button").onclick=()=>{b.hidden=true}}
+function pick(){const all=[];C.forEach(c=>c.p.forEach(p=>{if(!S.v[p[0]])all.push([c,p])}));if(!all.length)return toast("Вы посетили всё!");
+ let pool=all;if(userLL){const near=all.filter(([c,p])=>dist(userLL,p[2])<=7000);if(near.length)pool=near}
+ const [c,p]=pool[Math.floor(Math.random()*pool.length)];S.cur=c.id;S.f={un:0,fr:0,nr:0};save();openPlace(p[0]);
+ const r=$("sheet").querySelector(".row");if(r)r.insertAdjacentHTML("beforeend",'<button class="btn" data-act="dice">🎲 Другое</button>');
+ map.flyTo({center:LL(p[2]),zoom:14})}
+function today(){if(!userLL&&!askedLoc&&navigator.geolocation){askedLoc=true;navigator.geolocation.getCurrentPosition(q=>{setMe([q.coords.latitude,q.coords.longitude]);pick()},()=>pick(),{timeout:6000});return}pick()}
+function challengeLink(){const url=location.href.split("#")[0]+"#v="+enc(),n=Object.keys(S.v).length,tx="Я собрал "+n+" мест Петербурга. Сможешь больше?";
+ try{if(navigator.share){navigator.share({text:tx,url}).catch(()=>{});return}navigator.clipboard.writeText(tx+" "+url);toast("Ссылка скопирована")}catch(e){toast("Не удалось поделиться")}}
+function openQR(id){const x=PT.find(q=>q.id===id);if(!x){toast("Неизвестный партнёр");return}
+ const cs=x.g.map(g=>C.find(c=>c.id===g)),ok=cs.find(c=>done(c)>=c.need),used=S.u[id];
+ if(ok){showSheet(`<div class="kind">Подарок от партнёра · реклама</div><h2>${x.e} ${x.n}</h2><div>${x.line}</div><div class="code">${x.code}</div><div class="fine">Покажите этот экран сотруднику. Медаль: «${ok.m}».</div>${used?`<div class="meta" style="margin-top:8px">Использован: ${ago(used)}</div>`:`<div class="row" style="margin-top:12px"><button class="btn" data-act="used" data-id="${id}">Подарок получен</button></div>`}<div class="row" style="margin-top:12px"><button class="btn" data-act="close">Закрыть</button></div>`)}
+ else{const c=cs[0],left=c.need-done(c);showSheet(`<div class="kind">Подарок от партнёра · реклама</div><h2>${x.e} ${x.n}</h2><div>${x.line}</div><div class="lock" style="margin-top:12px">🔒 Подарок открывается за медаль «${c.m}». Осталось мест: ${left}.</div><div class="row" style="margin-top:12px"><button class="btn" data-act="goal" data-id="${c.id}">К цели «${c.t}»</button><button class="btn" data-act="close">Закрыть</button></div>`)}}
+function useGift(id){S.u[id]=Date.now();save();openQR(id);toast("Приятного!")}
+function shareCard(){const W=1080,H=1920,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1D2A33");g.addColorStop(1,"#2F6FD6");x.fillStyle=g;x.fillRect(0,0,W,H);
+ const n=Object.keys(S.v).length,ms=C.filter(c=>done(c)>=c.need).length,F="system-ui,'Segoe UI',Roboto,sans-serif",E="'Segoe UI Emoji','Apple Color Emoji',sans-serif";
+ const w=n%10===1&&n%100!==11?"место":(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?"места":"мест";
+ x.textAlign="center";x.fillStyle="#fff";x.font="700 64px "+F;x.fillText("Питер, привет",W/2,150);
+ x.font="400 36px "+F;x.fillStyle="rgba(255,255,255,.75)";x.fillText("Карта медалей Петербурга",W/2,205);
+ x.fillStyle="#fff";x.font="700 260px "+F;x.fillText(String(n),W/2,520);
+ x.font="500 52px "+F;x.fillText(w+" в коллекции",W/2,600);
+ x.fillStyle="#f0cf7a";x.font="600 56px "+F;x.fillText("Медалей: "+ms+" из "+C.length,W/2,720);
+ C.forEach((c,i)=>{const col=i%4,row=Math.floor(i/4),cx=W/2+(col-1.5)*240,cy=900+row*270,ok=done(c)>=c.need;
+  x.beginPath();x.arc(cx,cy,80,0,7);x.fillStyle=ok?c.c:"rgba(255,255,255,.15)";x.fill();x.lineWidth=8;x.strokeStyle=ok?"#f0cf7a":"rgba(255,255,255,.3)";x.stroke();
+  x.font="80px "+E;x.fillStyle="#fff";x.globalAlpha=ok?1:.45;x.fillText(c.e,cx,cy+28);x.globalAlpha=1;
+  let fs=26;do{x.font="500 "+fs+"px "+F;fs--}while(x.measureText(c.m).width>228&&fs>14);
+  x.fillStyle=ok?"#fff":"rgba(255,255,255,.6)";x.fillText(c.m,cx,cy+135)});
+ x.fillStyle="rgba(255,255,255,.7)";x.font="400 32px "+F;x.fillText(location.protocol.startsWith("http")?location.origin+location.pathname:"ds31fd.github.io/piter",W/2,1895);
+ cv.toBlob(b=>{const f=new File([b],"piter-medali.png",{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}}catch(e){}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="piter-medali.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Картинка сохранена")},"image/png")}
+$("dice").onclick=today;
 render();fit();
+const hm=location.hash.match(/^#([vq])=([\w-]+)/);
+if(hm){if(hm[1]==="v"){FR=dec(hm[2]);if(FR){showChallenge();render()}}else openQR(hm[2])}
 </script>
 </body>
 </html>

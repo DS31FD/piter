@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>QR для партнёров — Питер, привет</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+body{margin:0;padding:20px;font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:#1D2A33;background:#fff}
+h1{font-size:22px;margin:0 0 4px}p.s{color:#5E6B73;margin:0 0 20px;font-size:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.c{border:2px solid #1D2A33;border-radius:14px;padding:16px;text-align:center;break-inside:avoid}
+.c .e{font-size:34px}.c b{display:block;font-size:18px}.c small{display:block;color:#5E6B73;margin:4px 0 10px}
+.c svg{width:180px;height:180px}.c .u{font-size:11px;color:#5E6B73;word-break:break-all}
+.c .t{font-weight:600;margin-top:8px}
+@media print{body{padding:0}.s{display:none}}
+</style>
+</head>
+<body>
+<h1>QR-коды партнёров</h1>
+<p class="s">Распечатайте карточку и поставьте у кассы. Гость сканирует код, и если у него есть нужная медаль, получает подарок. Это демо, партнёры вымышленные.</p>
+<div class="g" id="g"></div>
+<script>
+const P=[["k1","☕","Кофейня «Белая ночь»","Имбирный чай в подарок к десерту"],["k2","🥐","Пекарня «Липа»","Круассан в подарок к кофе"],["k3","🍦","Мороженое «Остров»","Второй шарик в подарок"],["b1","📚","Книжная лавка «Невский, 20»","Скидка 10% на открытки и каталоги"],["b2","🍵","Чайная «Фонтанка»","Второй чай в подарок"],["r1","⛴","Речные прогулки «Мосты»","Билет со скидкой 15%"],["r2","🥟","Пельменная «Дворики»","Компот в подарок к обеду"],["s1","🎿","Прокат «Склон»","Скидка 10% на комплект"],["s2","🍲","Кафе «Горячая точка»","Горячий чай в подарок после катания"],["z1","🧭","Гид «Загород»","Скидка 10% на аудиогид"],["z2","🧃","Кафе «Ёжик»","Детский лимонад в подарок"],["z3","🍰","Кондитерская «Соль»","Кофе в подарок к десерту"]];
+const base=location.href.split("#")[0].replace(/[^\/]*$/,"");
+document.getElementById("g").innerHTML=P.map(([id,e,n,l])=>{const u=base+"#q="+id,q=qrcode(0,"M");q.addData(u);q.make();
+ return `<div class="c"><div class="e">${e}</div><b>${n}</b><small>${l}</small>${q.createSvgTag({cellSize:4,margin:2,scalable:true})}<div class="t">Покажите медаль и получите подарок</div><div class="u">${u}</div></div>`}).join("");
+</script>
+</body>
+</html>
