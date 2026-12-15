@@ -242,9 +242,13 @@ function shareCard(){const W=1080,H=1920,cv=document.createElement("canvas");cv.
 let scanStream=null,scanOn=false;
 function stopScan(){scanOn=false;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}const o=$("scan");if(o)o.remove()}
 function handleQR(txt){const m=(txt||"").match(/#q=([\w-]+)/);if(m&&PT.some(p=>p.id===m[1])){S.a[m[1]]=Date.now();save();stopScan();openQR(m[1]);return true}return false}
-async function decodeFrame(src,w,h,cv,x,det){let txt=null;
- if(det){try{const r=await det.detect(src);if(r[0])txt=r[0].rawValue}catch(e){}}
- if(!txt&&window.jsQR){try{const k=Math.min(1,800/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);x.drawImage(src,0,0,cv.width,cv.height);const im=x.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,im.width,im.height);if(r)txt=r.data}catch(e){}}
+async function decodeFrame(src,w,h,cv,x,det,crop){let sx=0,sy=0,sw=w,sh=h;
+ if(crop){const m=Math.round(Math.min(w,h)*0.58);sw=sh=m;sx=Math.round((w-m)/2);sy=Math.round((h-m)/2)}
+ const k=Math.min(1,800/Math.max(sw,sh));cv.width=Math.max(1,Math.round(sw*k));cv.height=Math.max(1,Math.round(sh*k));
+ try{x.drawImage(src,sx,sy,sw,sh,0,0,cv.width,cv.height)}catch(e){return null}
+ let txt=null;
+ if(det){try{const r=await det.detect(cv);if(r[0])txt=r[0].rawValue}catch(e){}}
+ if(!txt&&window.jsQR){try{const im=x.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,im.width,im.height);if(r)txt=r.data}catch(e){}}
  return txt}
 async function startScan(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast("Камера недоступна: откройте сайт в Chrome или Safari");
@@ -259,10 +263,10 @@ async function startScan(){
  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}})}
  catch(e){say(e&&e.name==="NotAllowedError"?"Нет доступа к камере. Разрешите её в настройках браузера или нажмите «Фото QR».":e&&e.name==="NotFoundError"?"Камера не найдена. Нажмите «Фото QR».":"Камера не запустилась ("+(e&&e.name)+"). Нажмите «Фото QR».");return}
  const v=o.querySelector("video");v.srcObject=scanStream;try{await v.play()}catch(e){}
- say("Наведите камеру на QR-код партнёра");scanOn=true;let bad=0;
+ say("Поместите один QR-код в рамку");scanOn=true;let bad=0;
  const loop=async()=>{if(!scanOn)return;
-  if(v.readyState>=2&&v.videoWidth){const txt=await decodeFrame(v,v.videoWidth,v.videoHeight,cv,x,det);
-   if(txt&&scanOn&&!handleQR(txt)&&Date.now()-bad>2500){bad=Date.now();say("Это не QR-код партнёра");setTimeout(()=>say("Наведите камеру на QR-код партнёра"),2200)}}
+  if(v.readyState>=2&&v.videoWidth){const txt=await decodeFrame(v,v.videoWidth,v.videoHeight,cv,x,det,true);
+   if(txt&&scanOn&&!handleQR(txt)&&Date.now()-bad>2500){bad=Date.now();say("Это не QR-код партнёра");setTimeout(()=>say("Поместите один QR-код в рамку"),2200)}}
   if(scanOn)setTimeout(loop,250)};
  loop()}
 function updMb(){const n=C.filter(c=>done(c)>=c.need).length;$("mb").innerHTML="🏅<small>"+n+"/"+C.length+"</small>"}
