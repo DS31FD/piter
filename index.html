@@ -374,7 +374,7 @@ function onboard(){if(S.onb)return;const o=document.createElement("div");o.id="o
  document.body.appendChild(o);draw()}
 setTab("map");render();fit();
 if(!location.hash)onboard();
-fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){let seen=null;try{seen=sessionStorage.getItem("rl")===m[1];sessionStorage.setItem("rl",m[1])}catch(e){}if(!seen){toast("Обновляю приложение…");setTimeout(()=>location.reload(),700)}}}).catch(()=>{});
+window.fetch&&fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{const m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){let seen=null;try{seen=sessionStorage.getItem("rl")===m[1];sessionStorage.setItem("rl",m[1])}catch(e){}if(!seen){toast("Обновляю приложение…");setTimeout(()=>location.reload(),700)}}}).catch(()=>{});
 const hm=location.hash.match(/^#([vq])=([\w-]+)/);
 if(hm){if(hm[1]==="v"){FR=dec(hm[2]);if(FR){showChallenge();render()}}else openQR(hm[2])}
 </script>
