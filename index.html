@@ -117,7 +117,7 @@ img.ph{object-fit:cover}
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 const $=i=>document.getElementById(i);
-const BUILD="2026-12-16.4";
+const BUILD="2026-12-16.5";
 /* Координаты ориентировочные (широта, долгота), названия и «бесплатно» — для демо; перед запуском проверить. Место: [id, название, [lat,lon], заметка, бесплатно(1/0)] */
 const G=[{id:"out",e:"🌿",t:"На воздухе",g:["parks","bridges","lookouts"]},{id:"cul",e:"🎭",t:"Культура",g:["museums","arch","theatres","metro"]},{id:"his",e:"📜",t:"История",g:["temples","history"]},{id:"out2",e:"🏰",t:"Загород",g:["palaces","ski"]},{id:"fun",e:"🍽",t:"Еда и семья",g:["food","kids"]}];
 const C=[
@@ -320,7 +320,7 @@ const NAV=[["map","🗺","Карта"],["goals","🎯","Цели"],["medals","�
 $("nav").innerHTML=NAV.map(([k,e,t])=>`<button data-tab="${k}"><span class="ni">${e}</span><span>${t}</span><i class="bdg" id="bd-${k}" hidden></i></button>`).join("");
 function setTab(k){$("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===k))}
 new MutationObserver(()=>{if(!$("sheet").classList.contains("open"))setTab("map")}).observe($("sheet"),{attributes:true,attributeFilter:["class"]});
-$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.tab;
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.tab;if(k!=="map"&&b.classList.contains("on")&&$("sheet").classList.contains("open")){closeSheet();return}
  if(k==="map"){closeSheet();fit()}else if(k==="goals")openGoals();else if(k==="medals")openMedals();else openGifts()});
 let showSheet=h=>{const s=$("sheet");s.innerHTML='<div class="grab"></div>'+h;s.classList.add("open");s.scrollTop=0;s.style.transform="";s.style.transition=""};
 let ty=null;
