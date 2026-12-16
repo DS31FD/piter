@@ -14,7 +14,7 @@ header{padding:12px 16px 0}h1{margin:0;font-size:22px}.sub{color:var(--muted);fo
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 8px}
 .chip{border:1px solid var(--bd);background:transparent;color:var(--ink);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{flex:1;position:relative;min-height:0}#map{position:absolute;inset:0}
+main{flex:1;position:relative;min-height:0;overflow:hidden}#map{position:absolute;inset:0}
 .btn{border:1px solid var(--bd);background:var(--card);color:var(--ink);font:inherit;border-radius:10px;padding:9px 14px;cursor:pointer}
 .btn[aria-pressed=true]{background:var(--walk);color:var(--card);border-color:var(--walk)}
 .loc{position:absolute;right:10px;top:88px;z-index:500;width:34px;height:34px;padding:0;font-size:18px;border-radius:4px}
@@ -78,14 +78,21 @@ img.ph{width:100%;object-fit:cover;padding:0}
 #nav button{flex:1;position:relative;border:0;background:none;color:var(--muted);font:600 11px system-ui,sans-serif;padding:8px 0 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 #nav button.on{color:var(--gold)}#nav .ni{font-size:22px;line-height:1.1}
 .bdg{position:absolute;top:4px;left:calc(50% + 8px);background:#D14B3F;color:#fff;font:700 10px/16px system-ui,sans-serif;min-width:16px;height:16px;border-radius:8px;text-align:center;font-style:normal;padding:0 4px;box-sizing:border-box}.bdg[hidden]{display:none}
-.nextc{position:absolute;z-index:500;left:12px;right:112px;bottom:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}.nextc b{display:block;font-size:15px}.nextc small{display:block;color:var(--muted);font-size:12px}
-.here{position:absolute;z-index:500;right:12px;bottom:12px;border:0;border-radius:999px;background:var(--gold);color:#fff;font:600 14px system-ui,sans-serif;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
+.nextc{position:absolute;z-index:500;left:12px;right:84px;bottom:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}.nextc b{display:block;font-size:15px}.nextc small{display:block;color:var(--muted);font-size:12px}
+.here{position:absolute;z-index:500;right:12px;bottom:12px;width:60px;height:60px;border:0;border-radius:50%;background:var(--gold);color:#fff;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer}.here:active{transform:scale(.94)}
 .btn{min-height:42px}.btn.sm{min-height:36px}.chk{width:36px;height:36px}.li{padding:11px 0}
 .gc{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.gc.cur{background:rgba(183,121,31,.08)}.gi{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}.gt{flex:1;min-width:0}.gt b{display:block}.gt small{color:var(--muted);font-size:13px}
 .fl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.fl .chip[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
 .grab{width:42px;height:5px;border-radius:3px;background:var(--bd);margin:-6px auto 10px}
 .btn.big{display:flex;box-sizing:border-box;font-size:17px;padding:14px 18px;width:100%;justify-content:center;text-align:center;align-items:center}
 #onb{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}.ob{background:var(--card);border-radius:20px;padding:28px 22px;max-width:360px;text-align:center}.oe{font-size:56px}.ob h2{margin:8px 0}.ob p{color:var(--muted)}.dots{display:flex;gap:6px;justify-content:center;margin:14px 0}.dots i{width:8px;height:8px;border-radius:50%;background:var(--bd)}.dots i.on{background:var(--gold)}
+.sheet{visibility:hidden;transition:transform .25s,visibility 0s linear .25s}.sheet.open{visibility:visible;transition:transform .25s,visibility 0s}
+.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;line-height:1.15;text-align:center}
+.btn.sm{min-height:36px}.btn.big{min-height:54px}
+.row>.btn{align-self:stretch}
+.ph{height:auto;width:100%;box-sizing:border-box;aspect-ratio:16/9;max-height:220px}
+img.ph{object-fit:cover}
+.th{width:44px;height:44px;flex:none;aspect-ratio:1;object-fit:cover}
 :focus-visible{outline:2px solid var(--walk);outline-offset:2px}
 </style>
 </head>
@@ -99,7 +106,7 @@ img.ph{width:100%;object-fit:cover;padding:0}
 <div id="map"></div>
 <div class="flt" id="flt"></div>
 <div class="nextc" id="nextc"></div>
-<button class="here" id="here">📍 Я здесь</button>
+<button class="here" id="here" aria-label="Я здесь: отметить место рядом" title="Я здесь"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7z" fill="#fff"/><path d="M8.6 9.1l2.4 2.4 4.3-4.5" fill="none" stroke="#B7791F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="btn loc" id="loc" aria-label="Где я">⌖</button>
 <div class="bbar"><button class="list" id="lb"></button><button class="medb" id="mb" aria-label="Мои медали"></button></div>
 <div class="sheet" id="sheet" aria-live="polite"></div>
